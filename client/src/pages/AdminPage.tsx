@@ -1,4 +1,4 @@
-﻿import { useEffect, useState, type FormEvent } from 'react'
+﻿import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { loginUser, logoutUser, getStoredUser, requestAdminPasswordReset, verifyAdminPasswordResetOtp, resetAdminPassword, type AuthUser } from '../services/authService'
 import { getProducts, type ApiProduct } from '../services/api'
 import api from '../services/api'
@@ -6,11 +6,12 @@ import './AdminPage.css'
 
 interface AdminOrder {
   _id: string
+  orderNumber?: string
   user: { name: string; email: string } | string
   orderItems: {
     name: string
     quantity: number
-    size: string
+    size?: string
     price: number
   }[]
   shippingAddress: {
@@ -26,7 +27,13 @@ interface AdminOrder {
   totalPrice: number
   createdAt: string
 }
-
+interface AdminNotification {
+  id: string
+  customerName: string
+  totalPrice: number
+  createdAt: string
+  read: boolean
+}
 interface ProductForm {
   name: string
   description: string
@@ -94,6 +101,11 @@ function AdminPage({ onLogout }: { onLogout: () => void }) {
 
   const [products, setProducts] = useState<ApiProduct[]>([])
   const [orders, setOrders] = useState<AdminOrder[]>([])
+  const [notifications, setNotifications] = useState<AdminNotification[]>([])
+const [notificationsOpen, setNotificationsOpen] = useState(false)
+
+const knownOrderIdsRef = useRef<Set<string>>(new Set())
+const hasInitialisedOrderIdsRef = useRef(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
@@ -166,10 +178,12 @@ function AdminPage({ onLogout }: { onLogout: () => void }) {
 
     const fullOrderId = order._id.toLowerCase()
     const shortOrderId = order._id.slice(-8).toLowerCase()
+    const orderReference = (order.orderNumber || '').toLowerCase()
 
     const matchesSearch =
       !search ||
       fullOrderId.includes(search) ||
+      orderReference.includes(search) ||
       shortOrderId.includes(search) ||
       customerName.includes(search) ||
       shippingName.includes(search)
@@ -197,7 +211,14 @@ function AdminPage({ onLogout }: { onLogout: () => void }) {
     const productList = await getProducts()
 
     setProducts(productList)
-    setOrders(orderResponse.data.orders || [])
+
+const loadedOrders: AdminOrder[] = orderResponse.data.orders || []
+setOrders(loadedOrders)
+
+if (!hasInitialisedOrderIdsRef.current) {
+  knownOrderIdsRef.current = new Set(loadedOrders.map(order => order._id))
+  hasInitialisedOrderIdsRef.current = true
+}
   } catch (err: any) {
     logoutUser()
     setAdmin(null)
@@ -218,6 +239,65 @@ useEffect(() => {
     void loadDashboard()
   }
 }, [admin])
+
+useEffect(() => {
+  if (!admin) return
+
+  let active = true
+
+  async function checkForNewOrders() {
+    // Wait until the initial dashboard order list is loaded.
+    if (!hasInitialisedOrderIdsRef.current) return
+
+    try {
+      const response = await api.get('/orders')
+      if (!active) return
+
+      const latestOrders: AdminOrder[] = response.data.orders || []
+
+      const newOrders = latestOrders.filter(
+        order => !knownOrderIdsRef.current.has(order._id)
+      )
+
+      if (newOrders.length > 0) {
+        const newNotifications: AdminNotification[] = newOrders.map(order => ({
+          id: order._id,
+          customerName:
+            typeof order.user === 'string'
+              ? order.shippingAddress.fullName || 'Customer'
+              : order.user?.name || order.shippingAddress.fullName || 'Customer',
+          totalPrice: Number(order.totalPrice || 0),
+          createdAt: order.createdAt,
+          read: false,
+        }))
+
+        setNotifications(previous => [
+          ...newNotifications,
+          ...previous,
+        ].slice(0, 30))
+      }
+
+      latestOrders.forEach(order => {
+        knownOrderIdsRef.current.add(order._id)
+      })
+
+      setOrders(latestOrders)
+    } catch (error) {
+      console.error('Notification polling failed:', error)
+    }
+  }
+
+  // First check after 30 seconds, once the initial order list is ready.
+  const intervalId = window.setInterval(() => {
+    void checkForNewOrders()
+  }, 30000)
+
+  return () => {
+    active = false
+    window.clearInterval(intervalId)
+  }
+}, [admin])
+
 
 async function handleLogin(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -617,10 +697,80 @@ async function handleLogin(event: FormEvent<HTMLFormElement>) {
           <span className="admin-eyebrow">KENZUKA</span>
           <h1>ADMIN PANEL</h1>
         </div>
-        <div className="admin-header-right">
-          <span>{admin.name}</span>
-          <button className="admin-logout-button" onClick={handleLogout}>LOG OUT</button>
+       <div className="admin-header-right">
+  <span>{admin.name}</span>
+
+  <div className="admin-notification-wrapper">
+    <button
+      type="button"
+      className="admin-notification-button"
+      onClick={() => setNotificationsOpen(previous => !previous)}
+      aria-label="Toggle notifications"
+      aria-expanded={notificationsOpen}
+    >
+      <span className="admin-bell-icon">ðŸ””</span>
+      <span className="admin-bell-label">NOTIFICATIONS</span>
+
+      {notifications.filter(notification => !notification.read).length > 0 && (
+        <span className="admin-notification-count">
+          {notifications.filter(notification => !notification.read).length}
+        </span>
+      )}
+    </button>
+
+    {notificationsOpen && (
+      <div className="admin-notification-dropdown">
+        <div className="admin-notification-heading">
+          <strong>NEW ORDERS</strong>
+          <button
+            type="button"
+            onClick={() => {
+              setNotifications(previous =>
+                previous.map(notification => ({ ...notification, read: true }))
+              )
+            }}
+          >
+            Mark all read
+          </button>
         </div>
+
+        {notifications.length === 0 ? (
+          <p className="admin-notification-empty">No new order notifications.</p>
+        ) : (
+          <div className="admin-notification-list">
+            {notifications.map(notification => (
+              <button
+                type="button"
+                className={`admin-notification-item ${notification.read ? 'read' : 'unread'}`}
+                key={notification.id}
+                onClick={() => {
+                  setNotifications(previous =>
+                    previous.map(item =>
+                      item.id === notification.id ? { ...item, read: true } : item
+                    )
+                  )
+                  setActiveTab('orders')
+                  setNotificationsOpen(false)
+                }}
+              >
+                <strong>{notification.customerName}</strong>
+                <span>New order #{notification.id.slice(-8)}</span>
+                <span>{formatRupees(notification.totalPrice)}</span>
+                <small>
+                  {new Date(notification.createdAt).toLocaleString('en-IN', {
+                    timeZone: 'Asia/Kolkata',
+                  })}
+                </small>
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+    )}
+  </div>
+
+  <button className="admin-logout-button" onClick={handleLogout}>LOG OUT</button>
+</div>
       </header>
 
       <nav className="admin-tabs">
@@ -698,13 +848,13 @@ async function handleLogin(event: FormEvent<HTMLFormElement>) {
 
           <div className="admin-section-heading">
             <h2>Recent orders</h2>
-            <button onClick={() => setActiveTab('orders')}>View all →</button>
+            <button onClick={() => setActiveTab('orders')}>View all â†’</button>
           </div>
 
           {orders.length === 0 ? <p>No orders yet.</p> : orders.slice(0, 5).map(order => (
             <div className="admin-order-row" key={order._id}>
               <div>
-                <strong>#{order._id.slice(-8).toUpperCase()}</strong>
+                <strong>{order.orderNumber || `#${order._id.slice(-8).toUpperCase()}`}</strong>
                 <span>{order.shippingAddress?.fullName}</span>
               </div>
               <strong>{formatRupees(order.totalPrice)}</strong>
@@ -825,7 +975,7 @@ async function handleLogin(event: FormEvent<HTMLFormElement>) {
               {product.images[0] && <img src={product.images[0]} alt={product.name} />}
               <div className="admin-product-info">
                 <strong>{product.name}</strong>
-                <span>{product.category} | ₹{product.price} | Stock: {product.stock}</span>
+                <span>{product.category} | â‚¹{product.price} | Stock: {product.stock}</span>
                 {product.isFeatured && <small>FEATURED</small>}
                 {product.showIn3D && <small>3D COLLECTION</small>}
                 {product.showInNewArrivals && <small>NEW ARRIVAL</small>}
@@ -916,7 +1066,7 @@ async function handleLogin(event: FormEvent<HTMLFormElement>) {
             return (
               <article className="admin-order-card" key={order._id}>
                 <div className="admin-order-top">
-                  <strong>ORDER #{order._id.slice(-8).toUpperCase()}</strong>
+                  <strong>ORDER {order.orderNumber || `#${order._id.slice(-8).toUpperCase()}`}</strong>
                   <span className="admin-status">{order.orderStatus}</span>
                 </div>
 
@@ -941,7 +1091,7 @@ async function handleLogin(event: FormEvent<HTMLFormElement>) {
                 <div className="admin-order-items">
                   {order.orderItems.map((item, index) => (
                     <p key={`${order._id}-${index}`}>
-                      {item.name} | Size {item.size} | Qty {item.quantity} | ₹{item.price}
+                      {item.name} | Qty {item.quantity} | â‚¹{item.price}
                     </p>
                   ))}
                 </div>
@@ -969,9 +1119,5 @@ async function handleLogin(event: FormEvent<HTMLFormElement>) {
 }
 
 export default AdminPage
-
-
-
-
 
 

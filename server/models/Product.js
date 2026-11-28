@@ -37,12 +37,6 @@ const productSchema = new mongoose.Schema(
       default: [],
     },
 
-    stock: {
-      type: Number,
-      default: 0,
-      min: 0,
-    },
-
     isFeatured: {
       type: Boolean,
       default: false,
@@ -71,5 +65,6 @@ const productSchema = new mongoose.Schema(
 const Product = mongoose.model('Product', productSchema)
 
 export default Product
+
 
 

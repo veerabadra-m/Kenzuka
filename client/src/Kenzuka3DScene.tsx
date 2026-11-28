@@ -1,6 +1,7 @@
 ﻿import { useEffect, useRef } from 'react'
 import * as THREE from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
 
 function Kenzuka3DScene() {
   const mountRef = useRef<HTMLDivElement>(null)
@@ -16,7 +17,7 @@ function Kenzuka3DScene() {
     const scene = new THREE.Scene()
 
     // Orthographic camera keeps the cube proportions consistent.
-    const viewSize = 4.9
+    const viewSize = 6.2
 
     const camera = new THREE.OrthographicCamera(
       -viewSize / 2,
@@ -27,7 +28,7 @@ function Kenzuka3DScene() {
       100
     )
 
-    camera.position.set(0, 1.8, 7.4)
+    camera.position.set(0, 0, 7.4)
     camera.lookAt(0, 0, 0)
 
     const renderer = new THREE.WebGLRenderer({
@@ -47,13 +48,28 @@ function Kenzuka3DScene() {
 
     // Everything inside this group rotates together.
     const workshop = new THREE.Group()
-    workshop.rotation.set(-0.18, -0.35, 0)
+    workshop.rotation.set(0, 0, 0)
     scene.add(workshop)
 
-    const applyRotation = (event: Event) => {
-      const detail = (event as CustomEvent<{ x: number; y: number }>).detail
-      workshop.rotation.set(detail.x, detail.y, 0)
-    }
+    let shell!: THREE.Mesh
+
+    let hasInteracted = false
+
+const applyRotation = (event: Event) => {
+  const detail = (event as CustomEvent<{ x: number; y: number }>).detail
+  workshop.rotation.set(detail.x, detail.y, 0)
+
+  if (!hasInteracted) {
+    hasInteracted = true
+
+    const materials = Array.isArray(shell.material)
+      ? [...shell.material]
+      : [shell.material]
+
+    materials[4] = openMaterial
+    shell.material = materials
+  }
+}
 
     mount.addEventListener('kenzuka-rotation', applyRotation)
 
@@ -73,24 +89,23 @@ function Kenzuka3DScene() {
       map: logoTexture,
       side: THREE.DoubleSide,
     })
-
     const openMaterial = new THREE.MeshBasicMaterial({
-      transparent: true,
-      opacity: 0,
-      depthWrite: false,
-    })
+  transparent: true,
+  opacity: 0,
+  depthWrite: false,
+})
 
     // BoxGeometry face order: right, left, top, bottom, front, back.
-    const shell = new THREE.Mesh(
+    shell = new THREE.Mesh(
       new THREE.BoxGeometry(size, size, size),
-      [
-        logoMaterial,
-        logoMaterial,
-        logoMaterial,
-        logoMaterial,
-        openMaterial,
-        logoMaterial,
-      ]
+     [
+  logoMaterial,
+  logoMaterial,
+  logoMaterial,
+  logoMaterial,
+  logoMaterial,
+  logoMaterial,
+]
     )
 
     shell.castShadow = true
@@ -132,13 +147,13 @@ function Kenzuka3DScene() {
     // Workshop lighting.
     const ambient = new THREE.HemisphereLight(
       0xffffff,
-      0x34251a,
+      0xffffff,
       1.8
     )
     workshop.add(ambient)
 
     const spotlight = new THREE.SpotLight(
-      0xffd39a,
+      0xffffff,
       65,
       12,
       Math.PI / 4,
@@ -155,19 +170,20 @@ function Kenzuka3DScene() {
     workshop.add(spotlight)
     workshop.add(spotlight.target)
 
-    const fillLight = new THREE.DirectionalLight(0xffe4c1, 2.5)
+    const fillLight = new THREE.DirectionalLight(0xffffff, 2.5)
     fillLight.position.set(-3, 2, 4)
     workshop.add(fillLight)
 
-    const sideLight = new THREE.PointLight(0xffa94d, 12, 8)
+    const sideLight = new THREE.PointLight(0xffffff, 12, 8)
     sideLight.position.set(-1.3, 0.8, -0.5)
     workshop.add(sideLight)
 
     // Load the actual embroidery machine model.
     const loader = new GLTFLoader()
+    loader.setMeshoptDecoder(MeshoptDecoder)
 
     loader.load(
-      '/embroidery_machine.glb',
+      '/cyber_samurai_optimized.glb',
       (gltf) => {
         if (disposed) {
           gltf.scene.traverse((object) => {
@@ -193,12 +209,12 @@ function Kenzuka3DScene() {
           0.001
         )
 
-        const modelScale = 2.35 / largestDimension
+        const modelScale = 3.0 / largestDimension
 
         machine.scale.setScalar(modelScale)
         machine.position.set(
           -center.x * modelScale,
-          -center.y * modelScale - 0.48,
+          -center.y * modelScale,
           -center.z * modelScale
         )
 
@@ -227,7 +243,7 @@ function Kenzuka3DScene() {
       },
       undefined,
       (error) => {
-        console.error('Embroidery machine GLB loading failed:', error)
+        console.error('Cyber Samurai GLB loading failed:', error)
       }
     )
 
@@ -368,5 +384,9 @@ renderer.setSize(width, height, false)
 }
 
 export default Kenzuka3DScene
+
+
+
+
 
 

@@ -14,6 +14,7 @@ export interface CustomerOrderItem {
 
 export interface CustomerOrder {
   _id: string
+  orderNumber?: string
   orderItems: CustomerOrderItem[]
   shippingAddress: {
     fullName: string
@@ -62,3 +63,23 @@ export const getMyOrders = async (): Promise<CustomerOrder[]> => {
   const response = await api.get<{ orders: CustomerOrder[] }>('/orders/myorders')
   return response.data.orders || []
 }
+
+export interface WooCommercePaymentResponse {
+  success: boolean
+  paymentUrl: string
+  wooCommerceOrderId: number
+  amount: number
+  currency: string
+}
+
+export const createWooCommercePayment = async (
+  orderId: string
+): Promise<WooCommercePaymentResponse> => {
+  const response = await api.post<WooCommercePaymentResponse>(
+    '/woocommerce/create-payment',
+    { orderId }
+  )
+
+  return response.data
+}
+

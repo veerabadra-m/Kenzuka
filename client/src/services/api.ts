@@ -38,3 +38,39 @@ export const getProducts = async (): Promise<ApiProduct[]> => {
 }
 
 export default api
+
+export interface WooCommerceProduct {
+  id: number
+  name: string
+  slug: string
+  description: string
+  short_description: string
+  price: string
+  regular_price: string
+  sale_price: string
+  permalink: string
+  featured: boolean
+  purchasable: boolean
+  stock_status: string
+  stock_quantity: number | null
+  categories: {
+    id: number
+    name: string
+    slug: string
+  }[]
+  images: {
+    id: number
+    src: string
+    alt: string
+  }[]
+  attributes: {
+    name: string
+    options: string[]
+  }[]
+}
+
+export const getWooCommerceProducts = async (): Promise<WooCommerceProduct[]> => {
+  const response = await api.get('/woocommerce/products')
+  return response.data.products
+}
+

@@ -3,7 +3,13 @@ import mongoose from 'mongoose'
 
 const orderSchema = new mongoose.Schema(
   {
-    user: {
+    orderNumber: {
+      type: String,
+      trim: true,
+      unique: true,
+      sparse: true,
+    },
+user: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'User',
       required: true,
@@ -94,6 +100,17 @@ price: {
       type: Number,
       required: true,
       min: 0,
+    },
+
+    wooCommerceOrderId: {
+      type: Number,
+      default: null,
+    },
+
+    wooCommercePaymentUrl: {
+      type: String,
+      default: '',
+      trim: true,
     },
 
     paymentStatus: {

@@ -9,7 +9,6 @@ const allowedFields = [
   'category',
   'images',
   'sizes',
-  'stock',
   'isFeatured',
   'showIn3D',
   'showInNewArrivals',
@@ -273,6 +272,7 @@ export const deleteProduct = async (req, res) => {
     })
   }
 }
+
 
 
 

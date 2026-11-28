@@ -111,6 +111,27 @@ const sendBrandedEmail = async ({
   const emailUser = process.env.EMAIL_USER
   const transporter = getTransporter()
 
+  const orderReference = order.orderNumber || order._id
+  const orderCreatedAt = order.createdAt ? new Date(order.createdAt) : null
+
+  const orderDate = orderCreatedAt && !Number.isNaN(orderCreatedAt.getTime())
+    ? orderCreatedAt.toLocaleDateString('en-IN', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+        timeZone: 'Asia/Kolkata',
+      })
+    : 'Not available'
+
+  const orderTime = orderCreatedAt && !Number.isNaN(orderCreatedAt.getTime())
+    ? orderCreatedAt.toLocaleTimeString('en-IN', {
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: true,
+        timeZone: 'Asia/Kolkata',
+      })
+    : 'Not available'
+
   const html = `
     <div style="background:#080908;padding:30px 12px;font-family:Arial,sans-serif;color:#fff">
       <div style="max-width:600px;margin:auto;background:#111;padding:28px;border:1px solid #333">
@@ -127,7 +148,9 @@ const sendBrandedEmail = async ({
 
         ${extraDetails}
 
-        <p style="color:#999">Order reference: ${escapeHtml(order._id)}</p>
+        <p style="color:#999">Order reference: ${escapeHtml(orderReference)}</p>
+        <p style="color:#999">Order date: ${escapeHtml(orderDate)}</p>
+        <p style="color:#999">Order time: ${escapeHtml(orderTime)} IST</p>
         ${getOrderDetails(order)}
 
         <hr style="border:0;border-top:1px solid #333;margin:24px 0" />
@@ -144,11 +167,11 @@ const sendBrandedEmail = async ({
     to,
     subject,
     html,
-    text: `${heading}\n${message}\nOrder reference: ${order._id}\nTotal: ${formatPrice(order.totalPrice)}`,
+    text: `${heading}\n${message}\nOrder reference: ${orderReference}\nOrder date: ${orderDate}\nOrder time: ${orderTime} IST\nTotal: ${formatPrice(order.totalPrice)}`,
   })
 }
 
-// Existing customer OTP email — preserved.
+  // Customer email helper.
 export const sendOtpEmail = async (to, otp) => {
   const transporter = getTransporter()
   const emailUser = process.env.EMAIL_USER
@@ -174,9 +197,18 @@ export const sendOtpEmail = async (to, otp) => {
 export const sendOrderConfirmationEmail = async (to, order) =>
   sendBrandedEmail({
     to,
-    subject: 'KENZUKA — Your order is confirmed!',
+    subject: 'KENZUKA - Order Confirmation',
     heading: 'ORDER CONFIRMED',
     message: 'Thank you for shopping with KENZUKA. We have successfully received your order.',
+    extraDetails: `
+      <div style="margin:24px 0;color:#ccc">
+        <h3 style="color:#f4ae21">CUSTOMER DETAILS</h3>
+        <p>
+          Name: ${escapeHtml(order.shippingAddress?.fullName || 'Customer')}<br />
+          Registered email: ${escapeHtml(to)}
+        </p>
+      </div>
+    `,
     order,
   })
 
@@ -184,7 +216,7 @@ export const sendOrderConfirmationEmail = async (to, order) =>
 export const sendAdminNewOrderEmail = async (order, customer) =>
   sendBrandedEmail({
     to: process.env.ADMIN_EMAIL,
-    subject: 'KENZUKA — New order received',
+    subject: 'KENZUKA - New Order Received',
     heading: 'NEW ORDER RECEIVED',
     message: `A new order has been placed by ${customer.name} (${customer.email}).`,
     order,
@@ -194,7 +226,7 @@ export const sendAdminNewOrderEmail = async (order, customer) =>
 export const sendOrderStatusEmail = async (to, order) =>
   sendBrandedEmail({
     to,
-    subject: `KENZUKA — Your order is ${order.orderStatus}`,
+    subject: `KENZUKA - Order Status: ${order.orderStatus}`,
     heading: `ORDER ${String(order.orderStatus).toUpperCase()}`,
     message: `Your KENZUKA order status has been updated to ${order.orderStatus}.`,
     order,
@@ -225,3 +257,4 @@ export const sendAdminPasswordResetEmail = async (to, otp) => {
     `,
   })
 }
+

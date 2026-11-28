@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from 'react'
+﻿import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { getProducts, type ApiProduct } from './services/api'
 import {
   createOrder,
+  createWooCommercePayment,
   getMyOrders,
   type CustomerOrder,
 } from './services/orderService'
@@ -162,6 +163,7 @@ const [recoveryConfirmPassword, setRecoveryConfirmPassword] = useState('')
   const [showConfirmation, setShowConfirmation] = useState(false)
   const [orderId, setOrderId] = useState('')
   const [orderDate, setOrderDate] = useState('')
+  const [orderTime, setOrderTime] = useState('')
  const [selectedPaymentMethod, setSelectedPaymentMethod] =
   useState<'UPI' | 'Card' | 'COD'>('UPI')
 
@@ -601,107 +603,102 @@ const [isImageZoomOpen, setIsImageZoomOpen] = useState(false)
 
   // PLACE CUSTOMER ORDER
   const handlePlaceOrder = async () => {
-    setOrderError('')
+  setOrderError('')
 
-    if (!currentUser || currentUser.role !== 'customer') {
-      setShowPayment(false)
-      setShowCheckout(false)
-      setShowCart(false)
-      setShowOrders(false)
-     setAuthStep('email')
-      setAuthError('Please log in with your customer account before placing an order.')
-      setShowAccount(true)
-      return
-    }
-
-    if (cart.length === 0) {
-      setOrderError('Your cart is empty.')
-      return
-    }
-
-    setOrderSubmitting(true)
-
-    try {
-      const savedOrder = await createOrder({
-        orderItems: cart.map((item) => ({
-          product: item.product._id,
-          quantity: item.quantity,
-          size: item.size,
-        })),
-        shippingAddress: {
-          fullName: customerName,
-          address: customerAddress,
-          city: customerCity,
-          pincode: customerPincode,
-          phone: customerPhone,
-        },
-        paymentMethod: selectedPaymentMethod,
-      })
-
-      const orderCreatedAt = new Date(savedOrder.createdAt)
-
-      const datePart = orderCreatedAt
-        .toLocaleDateString('en-GB', {
-          day: '2-digit',
-          month: 'short',
-          year: 'numeric',
-        })
-        .replace(/ /g, '')
-        .toUpperCase()
-
-      const timePart =
-        String(orderCreatedAt.getHours()).padStart(2, '0') +
-        String(orderCreatedAt.getMinutes()).padStart(2, '0')
-
-      const productName =
-        cart.length === 1
-          ? cart[0].product.name
-          : `${cart[0].product.name}-PLUS-${cart.length - 1}`
-
-      const productPart =
-        productName
-          .normalize('NFKD')
-          .replace(/[^a-zA-Z0-9]+/g, '')
-          .toUpperCase()
-          .slice(0, 12) || 'PRODUCT'
-
-      const uniquePart = savedOrder._id.slice(-4).toUpperCase()
-
-      setOrderId(`KEN-${datePart}-${timePart}-${productPart}-${uniquePart}`)
-
-      setOrderDate(
-        new Date(savedOrder.createdAt).toLocaleString('en-IN', {
-          dateStyle: 'medium',
-          timeStyle: 'short',
-        })
-      )
-
-      setOrderCopied(false)
-      setShowPayment(false)
-      setShowConfirmation(true)
-    } catch (error: unknown) {
-      const apiError = error as {
-        response?: {
-          data?: {
-            message?: string
-          }
-        }
-      }
-
-      setOrderError(
-        apiError.response?.data?.message ||
-          'Unable to place your order. Please try again.'
-      )
-    } finally {
-      setOrderSubmitting(false)
-    }
+  if (!currentUser || currentUser.role !== 'customer') {
+    setShowPayment(false)
+    setShowCheckout(false)
+    setShowCart(false)
+    setShowOrders(false)
+    setAuthStep('email')
+    setAuthError('Please log in with your customer account before placing an order.')
+    setShowAccount(true)
+    return
   }
 
-  const [selectedSize, setSelectedSize] = useState('')
+  if (cart.length === 0) {
+    setOrderError('Your cart is empty.')
+    return
+  }
+
+  setOrderSubmitting(true)
+
+  try {
+    const savedOrder = await createOrder({
+      orderItems: cart.map((item) => ({
+        product: item.product._id,
+        quantity: item.quantity,
+      })),
+      shippingAddress: {
+        fullName: customerName,
+        address: customerAddress,
+        city: customerCity,
+        pincode: customerPincode,
+        phone: customerPhone,
+      },
+      paymentMethod: selectedPaymentMethod,
+    })
+
+    // Redirect UPI customers to the WooCommerce payment page.
+    if (selectedPaymentMethod === 'UPI') {
+      const payment = await createWooCommercePayment(savedOrder._id)
+
+      if (!payment.paymentUrl) {
+        throw new Error('UPI payment link was not generated.')
+      }
+
+      window.location.assign(payment.paymentUrl)
+      return
+    }
+
+    // Keep the existing Card and COD confirmation flow.
+    const orderCreatedAt = new Date(savedOrder.createdAt)
+
+    setOrderId(savedOrder.orderNumber || savedOrder._id)
+
+    setOrderDate(
+      orderCreatedAt.toLocaleDateString('en-IN', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+        timeZone: 'Asia/Kolkata',
+      })
+    )
+
+    setOrderTime(
+      orderCreatedAt.toLocaleTimeString('en-IN', {
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: true,
+        timeZone: 'Asia/Kolkata',
+      })
+    )
+
+    setOrderCopied(false)
+    setShowPayment(false)
+    setShowConfirmation(true)
+  } catch (error: unknown) {
+    const apiError = error as {
+      message?: string
+      response?: {
+        data?: {
+          message?: string
+        }
+      }
+    }
+
+    setOrderError(
+      apiError.response?.data?.message ||
+        apiError.message ||
+        'Unable to place your order. Please try again.'
+    )
+  } finally {
+    setOrderSubmitting(false)
+  }
+}
 
   const [cart, setCart] = useState<{
     product: StoreProduct
-    size: string
     quantity: number
   }[]>([])
 
@@ -715,30 +712,30 @@ const cartSubtotal = cart.reduce(
   0
 )
 
-const addProductToCart = (product: StoreProduct, size: string) => {
+const addProductToCart = (product: StoreProduct) => {
   setCart((currentCart) => {
     const existingItem = currentCart.find(
-      (item) => item.product._id === product._id && item.size === size
+      (item) => item.product._id === product._id
     )
 
     if (existingItem) {
       return currentCart.map((item) =>
-        item.product._id === product._id && item.size === size
+        item.product._id === product._id
           ? { ...item, quantity: item.quantity + 1 }
           : item
       )
     }
 
-    return [...currentCart, { product, size, quantity: 1 }]
+    return [...currentCart, { product, quantity: 1 }]
   })
 }
 
-const handleProductAddToCart = (product: StoreProduct, size: string) => {
-  addProductToCart(product, size)
+const handleProductAddToCart = (product: StoreProduct) => {
+  addProductToCart(product)
 }
 
-const handleProductBuyNow = (product: StoreProduct, size: string) => {
-  addProductToCart(product, size)
+const handleProductBuyNow = (product: StoreProduct) => {
+  addProductToCart(product)
   setShowCart(false)
   setShowCheckout(true)
 }
@@ -845,7 +842,6 @@ if (
         products={products}
         onProductClick={(product) => {
           navigate(`/product/${getProductSlug(product as StoreProduct)}`)
-          setSelectedSize('')
           setSelectedImageIndex(0)
         }}
       />
@@ -868,6 +864,10 @@ return (
 
 <p className="confirmation-date">
   ORDER DATE : {orderDate}
+</p>
+
+<p className="confirmation-date">
+  ORDER TIME : {orderTime} IST
 </p>
 <button
   type="button"
@@ -928,10 +928,10 @@ return (
           {cart.map((item, index) => (
             <div
               className="confirmation-order-item"
-              key={`${item.product.name}-${item.size}-${index}`}
+              key={`${item.product.name}-${index}`}
             >
               <span>
-                {item.product.name} ({item.size})
+                {item.product.name}
               </span>
               <strong>
                 {"\u20B9"}{(item.product.price * item.quantity).toLocaleString('en-IN')}
@@ -1084,13 +1084,12 @@ if (showPayment) {
         {cart.map((item, index) => (
           <div
             className="checkout-order-item"
-            key={`${item.product.name}-${item.size}-${index}`}
+            key={`${item.product.name}-${index}`}
           >
             <img src={item.product.image} alt={item.product.name} />
 
             <div>
               <h3>{item.product.name}</h3>
-              <p>Size: {item.size}</p>
               <p>Quantity: {item.quantity}</p>
               <strong>
                 {"\u20B9"}{(item.product.price * item.quantity).toLocaleString('en-IN')}
@@ -1161,14 +1160,6 @@ if (showCheckout) {
               required
             />
 
-            <label>EMAIL ADDRESS</label>
-            <input
-              type="email"
-              placeholder="Enter your email address"
-              value={customerEmail}
-              onChange={(event) => setCustomerEmail(event.target.value)}
-              required
-            />
 
             <label>PHONE NUMBER</label>
             <input
@@ -1224,13 +1215,12 @@ if (showCheckout) {
           {cart.map((item, index) => (
             <div
               className="checkout-order-item"
-              key={`${item.product.name}-${item.size}-${index}`}
+              key={`${item.product.name}-${index}`}
             >
               <img src={item.product.image} alt={item.product.name} />
 
               <div>
                 <h3>{item.product.name}</h3>
-                <p>Size: {item.size}</p>
                 <p>Quantity: {item.quantity}</p>
                 <strong>
                   {"\u20B9"}{(item.product.price * item.quantity).toLocaleString('en-IN')}
@@ -1287,6 +1277,8 @@ if (location.pathname === '/products') {
         products={products}
         loading={productsLoading}
         error={productsError}
+        wishlist={wishlist}
+        onToggleWishlist={toggleWishlist}
       />
     </>
   )
@@ -1390,8 +1382,6 @@ return (
                 dragMoved.current = false
                 return
               }
-
-              setSelectedSize('')
               setSelectedImageIndex(0)
               navigate(`/product/${getProductSlug(product)}`)
             }}
@@ -1524,7 +1514,6 @@ return (
         key={product._id}
         onClick={() => {
           navigate(`/product/${getProductSlug(product)}`)
-          setSelectedSize('')
         }}
         style={{ cursor: 'pointer' }}
       >
@@ -1684,95 +1673,24 @@ return (
 
         <h3>{"\u20B9"}{selectedProduct.price.toLocaleString('en-IN')}</h3>
 
-        <p className="size-heading">SELECT YOUR SIZE</p>
-
-        <div className="size-options">
-         {selectedProduct.sizes.map((size) => (
-            <button
-              key={size}
-              className={selectedSize === size ? 'selected' : ''}
-              onClick={() => setSelectedSize(size)}
-            >
-              {size}
-            </button>
-          ))}
-        </div>
-
-      
-<button
+        <button
   className="add-to-bag-button"
-  disabled={!selectedSize}
   onClick={() => {
-    if (!selectedProduct || !selectedSize) return
-
-    setCart((currentCart) => {
-      const existingItem = currentCart.find(
-        (item) =>
-          item.product.name === selectedProduct.name &&
-          item.size === selectedSize
-      )
-
-      if (existingItem) {
-        return currentCart.map((item) =>
-          item.product.name === selectedProduct.name &&
-          item.size === selectedSize
-            ? { ...item, quantity: item.quantity + 1 }
-            : item
-        )
-      }
-
-      return [
-        ...currentCart,
-        {
-          product: selectedProduct,
-          size: selectedSize,
-          quantity: 1,
-        },
-      ]
-    })
-
+    if (!selectedProduct) return
+    addProductToCart(selectedProduct)
     setSelectedProduct(null)
-    setSelectedSize('')
   }}
 >
-  {selectedSize ? 'ADD TO BAG' : 'SELECT A SIZE'}
+  ADD TO BAG
   <ShoppingBag size={18} />
 </button>
 
 <button
   className="buy-now-button"
-  disabled={!selectedSize}
   onClick={() => {
-    if (!selectedProduct || !selectedSize) return
-
-    setCart((currentCart) => {
-      const existingItem = currentCart.find(
-        (item) =>
-          item.product.name === selectedProduct.name &&
-          item.size === selectedSize
-      )
-
-      if (existingItem) {
-        return currentCart.map((item) =>
-          item.product.name === selectedProduct.name &&
-          item.size === selectedSize
-            ? { ...item, quantity: item.quantity + 1 }
-            : item
-        )
-      }
-
-      return [
-        ...currentCart,
-        {
-          product: selectedProduct,
-          size: selectedSize,
-          quantity: 1,
-        },
-      ]
-    })
-
+    if (!selectedProduct) return
+    addProductToCart(selectedProduct)
     setSelectedProduct(null)
-    setSelectedSize('')
     setShowCart(false)
     setShowCheckout(true)
   }}
@@ -1822,7 +1740,7 @@ return (
         <>
           <div className="cart-items">
             {cart.map((item, index) => (
-              <div className="cart-item" key={`${item.product.name}-${item.size}`}>
+              <div className="cart-item" key={`${item.product.name}`}>
                 <img
                   src={item.product.image}
                   alt={item.product.name}
@@ -1830,7 +1748,6 @@ return (
 
                 <div className="cart-item-details">
                   <h3>{item.product.name}</h3>
-                  <p>Size: {item.size}</p>
                   <p>
                     {"\u20B9"}{item.product.price.toLocaleString('en-IN')}
                   </p>
@@ -2092,7 +2009,6 @@ return (
 
                       <div className="customer-order-item-info">
                         <strong>{item.name}</strong>
-                        <span>Size: {item.size}</span>
                         <span>Qty: {item.quantity}</span>
                       </div>
 
@@ -2565,47 +2481,6 @@ return (
 }
 
 export default App
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 
 

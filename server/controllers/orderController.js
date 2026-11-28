@@ -1,7 +1,8 @@
-﻿
+
 import mongoose from 'mongoose'
 import Order from '../models/Order.js'
 import Product from '../models/Product.js'
+import OrderCounter from '../models/OrderCounter.js'
 import {
   sendOrderConfirmationEmail,
   sendAdminNewOrderEmail,
@@ -111,30 +112,6 @@ const finalOrderItems = Array.from(combinedItems.values())
           error.statusCode = 404
           throw error
         }
-        const stockFilter = {
-          _id: product._id,
-          isActive: true,
-          stock: { $gte: item.quantity },
-        }
-
-        const updatedProduct = await Product.findOneAndUpdate(
-          stockFilter,
-          {
-            $inc: { stock: -item.quantity },
-          },
-          {
-            new: true,
-            session,
-          }
-        )
-
-        if (!updatedProduct) {
-          const error = new Error(
-            `Insufficient stock for ${product.name}.`
-          )
-          error.statusCode = 400
-          throw error
-        }
 
         verifiedItems.push({
           product: product._id,
@@ -148,13 +125,33 @@ const finalOrderItems = Array.from(combinedItems.values())
         itemsPrice += product.price * item.quantity
       }
 
-      const deliveryFee = itemsPrice >= 1999 ? 0 : 99
+      const deliveryFee = 0
       const totalPrice = itemsPrice + deliveryFee
 
+      // Generate a unique yearly order reference using an atomic counter.
+      const orderYear = new Intl.DateTimeFormat('en-IN', {
+        timeZone: 'Asia/Kolkata',
+        year: 'numeric',
+      }).format(new Date())
+
+      const counter = await OrderCounter.findOneAndUpdate(
+        { _id: `KEN-${orderYear}` },
+        { $inc: { sequence: 1 } },
+        {
+          new: true,
+          upsert: true,
+          setDefaultsOnInsert: true,
+          session,
+        }
+      )
+
+      const orderNumber =
+        `KEN-${orderYear}-${String(counter.sequence).padStart(5, '0')}`
       const createdOrders = await Order.create(
         [
           {
             user: req.user._id,
+            orderNumber,
             orderItems: verifiedItems,
             shippingAddress,
             paymentMethod,
@@ -312,20 +309,6 @@ if (typeof orderStatus !== 'string') {
         throw error
       }
 
-      if (orderStatus === 'Cancelled') {
-        for (const item of order.orderItems) {
-          if (item.product) {
-            await Product.findByIdAndUpdate(
-              item.product,
-              {
-                $inc: { stock: item.quantity },
-              },
-              { session }
-            )
-          }
-        }
-      }
-
       order.orderStatus = orderStatus
       await order.save({ session })
 
@@ -372,4 +355,6 @@ res.status(200).json({
     }
   }
 }
+
+
 

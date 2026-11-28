@@ -1,0 +1,122 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000">
+<defs>
+  <linearGradient id="base" x2="1" y2="1">
+    <stop stop-color="#514536"/>
+    <stop offset=".48" stop-color="#29241e"/>
+    <stop offset="1" stop-color="#100f0d"/>
+  </linearGradient>
+  <radialGradient id="glow">
+    <stop stop-color="#a8752c" stop-opacity=".42"/>
+    <stop offset="1" stop-color="#a8752c" stop-opacity="0"/>
+  </radialGradient>
+  <filter id="grain">
+    <feTurbulence type="fractalNoise" baseFrequency=".75" numOctaves="3" stitchTiles="stitch"/>
+    <feColorMatrix type="saturate" values="0"/>
+    <feComponentTransfer>
+      <feFuncA type="table" tableValues="0 .12"/>
+    </feComponentTransfer>
+  </filter>
+  <pattern id="grid" width="80" height="80" patternUnits="userSpaceOnUse">
+    <path d="M80 0H0V80" fill="none" stroke="#d0a66b" stroke-opacity=".15" stroke-width="1"/>
+  </pattern>
+</defs>
+
+<!-- Background -->
+<rect width="1600" height="1000" fill="url(#base)"/>
+<rect width="1600" height="1000" fill="url(#grid)"/>
+<ellipse cx="800" cy="480" rx="520" ry="420" fill="url(#glow)"/>
+<rect width="1600" height="1000" filter="url(#grain)" opacity=".55"/>
+
+<!-- Technical fashion measurement lines -->
+<g fill="none" stroke="#d1a56b" stroke-width="1" opacity=".32">
+  <path d="M0 205H1600 M0 800H1600 M80 0V1000 M1520 0V1000"/>
+  <path d="M30 150H250 M30 145V155 M250 145V155"/>
+  <path d="M1330 220H1560 M1330 215V225 M1560 215V225"/>
+  <path d="M560 60V940 M1040 60V940" stroke-dasharray="5 12"/>
+  <circle cx="800" cy="480" r="285" stroke="#d9a13e" stroke-width="1.5"/>
+  <circle cx="800" cy="480" r="300" stroke-dasharray="3 12"/>
+</g>
+
+<!-- Left fashion figure sketch -->
+<g fill="none" stroke="#171511" stroke-width="3" opacity=".8" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M220 135 Q260 105 296 130 L315 170 L340 205 L310 230 L325 355 Q365 485 410 690 L180 690 Q225 500 240 355 L245 235 L215 210 L235 175Z"/>
+  <path d="M245 235 Q280 270 315 235 M245 235 Q270 310 280 365 L325 355"/>
+  <path d="M280 365 L180 690 M280 365 L410 690 M240 355 Q270 440 280 510"/>
+  <path d="M220 135 Q195 80 250 60 Q315 55 320 115 Q320 155 296 160"/>
+  <path d="M240 95 Q275 75 300 105 M240 115 Q255 135 275 125"/>
+  <path d="M225 150 Q205 175 195 220 L165 350 M315 165 Q340 190 350 245 L365 350"/>
+  <path d="M180 690 Q280 720 410 690 M250 235 Q275 255 310 230"/>
+  <path d="M200 400 Q280 420 355 395" stroke-dasharray="5 8"/>
+</g>
+
+<!-- Left garment construction marks -->
+<g fill="none" stroke="#c39a63" stroke-width="1.4" opacity=".38">
+  <path d="M145 115L145 710 M135 115H155 M135 710H155"/>
+  <path d="M160 370L420 370" stroke-dasharray="5 8"/>
+  <path d="M200 735L420 735 M200 728V742 M420 728V742"/>
+  <path d="M240 245L320 245 M280 235V690" stroke-dasharray="4 8"/>
+</g>
+
+<!-- Right jacket pattern sketch -->
+<g fill="none" stroke="#171511" stroke-width="3" opacity=".82" stroke-linejoin="round">
+  <path d="M1270 150L1325 115L1375 135L1430 115L1490 160L1465 250L1435 225L1445 500L1260 500L1270 225L1240 250L1215 160Z"/>
+  <path d="M1325 115L1340 205L1375 245L1410 205L1430 115"/>
+  <path d="M1340 205L1320 340L1375 385L1430 340L1410 205"/>
+  <path d="M1375 245V500 M1320 340L1305 480 M1430 340L1445 480"/>
+  <path d="M1270 225L1310 300 M1435 225L1395 300"/>
+  <path d="M1335 390L1375 420L1415 390" stroke-dasharray="5 7"/>
+  <circle cx="1375" cy="310" r="5"/>
+  <circle cx="1375" cy="355" r="5"/>
+</g>
+
+<!-- Right trouser pattern -->
+<g fill="none" stroke="#171511" stroke-width="3" opacity=".75">
+  <path d="M1180 565L1335 565L1320 900L1255 900L1250 700L1230 900L1160 900Z"/>
+  <path d="M1250 565L1250 700 M1180 590H1330 M1250 700L1320 900"/>
+  <path d="M1170 615H1235 M1260 615H1325" stroke-dasharray="5 6"/>
+</g>
+
+<!-- Measuring tape -->
+<g fill="none" stroke="#d0ad75" stroke-width="2" opacity=".52">
+  <path d="M510 90 Q650 -5 790 85 Q900 160 780 225 Q690 275 570 205"/>
+  <path d="M530 100 Q650 20 780 95 Q860 145 780 200"/>
+  <path d="M550 105L558 118 M580 85L587 98 M610 72L617 85 M640 68L647 81 M670 70L677 83 M700 78L707 91 M730 91L737 104 M760 110L767 123"/>
+</g>
+
+<!-- Fabric swatches -->
+<g opacity=".7">
+  <path d="M400 75L500 40L565 95L520 200L420 180Z" fill="#70604a" stroke="#a98a5c" stroke-width="2"/>
+  <path d="M430 95L530 65L555 125L465 190Z" fill="#8a755a" opacity=".5"/>
+  <path d="M405 75L500 40L565 95" fill="none" stroke="#c9a36e" stroke-dasharray="3 5"/>
+</g>
+
+<!-- Scissors bottom left -->
+<g fill="none" stroke="#171511" stroke-width="9" stroke-linecap="round" opacity=".95">
+  <circle cx="170" cy="850" r="42"/>
+  <circle cx="270" cy="850" r="42"/>
+  <path d="M200 825L480 735 M240 825L480 735 M200 875L470 940"/>
+</g>
+<g fill="none" stroke="#c69b5d" stroke-width="2" opacity=".6">
+  <path d="M170 850L480 735 M270 850L480 735"/>
+</g>
+
+<!-- Thread spool bottom right -->
+<g fill="none" stroke="#171511" stroke-width="5" opacity=".9">
+  <path d="M1390 800L1490 800L1475 945L1405 945Z"/>
+  <ellipse cx="1440" cy="800" rx="50" ry="14"/>
+  <ellipse cx="1440" cy="945" rx="35" ry="10"/>
+  <path d="M1395 820H1485 M1395 840H1483 M1395 860H1480 M1400 880H1478 M1402 900H1475 M1404 920H1474"/>
+</g>
+
+<!-- Fabric at bottom -->
+<path d="M0 850 Q120 780 230 850 Q330 900 460 1000H0Z" fill="#0b0a09" opacity=".8"/>
+<path d="M0 880Q130 820 250 900Q350 955 460 1000" fill="none" stroke="#887253" stroke-width="2" opacity=".4"/>
+
+<!-- Fine amber accents -->
+<g fill="none" stroke="#d59b38" stroke-width="2" opacity=".65">
+  <path d="M0 205H110 M1490 205H1600"/>
+  <path d="M420 770Q800 850 1180 770"/>
+  <path d="M780 180L800 170L820 180"/>
+  <circle cx="800" cy="480" r="4" fill="#d59b38"/>
+</g>
+</svg>

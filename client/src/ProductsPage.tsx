@@ -1,5 +1,5 @@
 ﻿import { useEffect, useMemo, useState } from 'react'
-import { ArrowLeft, ArrowUpRight, Search, ChevronLeft, ChevronRight } from 'lucide-react'
+import { ArrowLeft, ArrowUpRight, Search, ChevronLeft, ChevronRight, Heart } from 'lucide-react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import type { ApiProduct } from './services/api'
 import './ProductsPage.css'
@@ -13,6 +13,8 @@ type ProductsPageProps = {
   products: StoreProduct[]
   loading: boolean
   error: string
+  wishlist: string[]
+  onToggleWishlist: (productId: string) => void
 }
 
 const categories = ['ALL', 'OVERSIZED T-SHIRT', 'CAP', 'JEANS PANT']
@@ -32,6 +34,8 @@ export default function ProductsPage({
   products,
   loading,
   error,
+  wishlist,
+  onToggleWishlist,
 }: ProductsPageProps) {
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
@@ -152,6 +156,25 @@ export default function ProductsPage({
                   <div className="catalogue-card-image">
                     <img src={product.image} alt={product.name} />
                     <span>{product.tag}</span>
+                    <button
+                      type="button"
+                      className={`catalogue-wishlist-heart ${wishlist.includes(product._id) ? 'wishlisted' : ''}`}
+                      aria-label={
+                        wishlist.includes(product._id)
+                          ? `Remove ${product.name} from wishlist`
+                          : `Add ${product.name} to wishlist`
+                      }
+                      aria-pressed={wishlist.includes(product._id)}
+                      onClick={(event) => {
+                        event.stopPropagation()
+                        onToggleWishlist(product._id)
+                      }}
+                    >
+                      <Heart
+                        size={19}
+                        fill={wishlist.includes(product._id) ? 'currentColor' : 'none'}
+                      />
+                    </button>
                     <div className="catalogue-card-arrow">
                       <ArrowUpRight size={19} />
                     </div>
@@ -219,5 +242,6 @@ export default function ProductsPage({
     </main>
   )
 }
+
 
 

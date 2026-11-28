@@ -50,8 +50,13 @@ function LandingPage({ onEnter }: LandingPageProps) {
       </section>
 
       <footer className="landing-footer">
-        <button className="enter-kenzuka" onClick={onEnter}>
-          ENTER KENZUKA <ArrowUpRight size={19} />
+       <button
+          className="enter-kenzuka"
+          type="button"
+          onClick={onEnter}
+        >
+          <span>ENTER KENZUKA</span>
+          <ArrowUpRight size={19} />
         </button>
       </footer>
 

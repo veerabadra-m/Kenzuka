@@ -694,3 +694,367 @@
     padding: 14px;
   }
 }
+/* ADMIN ORDER NOTIFICATIONS */
+
+.admin-notification-wrapper {
+  position: relative;
+}
+
+.admin-notification-button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 14px;
+  background: #191919;
+  border: 1px solid #444;
+  color: #eee;
+  cursor: pointer;
+}
+
+.admin-bell-icon {
+  font-size: 21px;
+}
+
+.admin-bell-label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1px;
+}
+
+.admin-notification-count {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  min-width: 19px;
+  height: 19px;
+  display: grid;
+  place-items: center;
+  padding: 0 5px;
+  border-radius: 50px;
+  background: #e8ad39;
+  color: #111;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.admin-notification-dropdown {
+  position: absolute;
+  z-index: 100;
+  top: calc(100% + 12px);
+  right: 0;
+  width: 340px;
+  max-width: calc(100vw - 35px);
+  background: #171717;
+  border: 1px solid #444;
+  box-shadow: 0 12px 35px #0009;
+}
+
+.admin-notification-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 15px;
+  border-bottom: 1px solid #333;
+}
+
+.admin-notification-heading strong {
+  color: #e8ad39;
+  font-size: 12px;
+  letter-spacing: 1px;
+}
+
+.admin-notification-heading button {
+  background: transparent;
+  border: 0;
+  color: #aaa;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.admin-notification-empty {
+  padding: 22px 15px;
+  color: #999;
+  font-size: 13px;
+  text-align: center;
+}
+
+.admin-notification-list {
+  max-height: 350px;
+  overflow-y: auto;
+}
+
+.admin-notification-item {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px 15px;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid #333;
+  color: #ddd;
+  text-align: left;
+  cursor: pointer;
+}
+
+.admin-notification-item:hover {
+  background: #242424;
+}
+
+.admin-notification-item.unread {
+  border-left: 3px solid #e8ad39;
+}
+
+.admin-notification-item strong {
+  color: #fff;
+  font-size: 13px;
+}
+
+.admin-notification-item span {
+  font-size: 12px;
+}
+
+.admin-notification-item small {
+  color: #888;
+  font-size: 10px;
+}
+
+@media (max-width: 700px) {
+  .admin-notification-button {
+    padding: 9px;
+  }
+
+  .admin-bell-label {
+    display: none;
+  }
+
+  .admin-notification-dropdown {
+    right: -45px;
+  }
+}
+
+/* =====================================
+   KENZUKA ADMIN - MOBILE IMPROVEMENTS
+   ===================================== */
+
+@media (max-width: 700px) {
+  /* Header */
+  .admin-header {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 16px;
+    padding-bottom: 18px;
+  }
+
+  .admin-header-right {
+    width: 100%;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .admin-header-right > span {
+    font-size: 13px;
+  }
+
+  .admin-logout-button {
+    padding: 10px 12px;
+    font-size: 11px;
+  }
+
+  /* Notification dropdown */
+  .admin-notification-dropdown {
+    width: min(340px, calc(100vw - 32px));
+    max-width: calc(100vw - 32px);
+    right: 0;
+  }
+
+  /* Navigation */
+  .admin-tabs {
+    display: flex;
+    overflow-x: auto;
+    overflow-y: hidden;
+    white-space: nowrap;
+    scrollbar-width: thin;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .admin-tabs button {
+    flex: 0 0 auto;
+    min-height: 44px;
+  }
+
+  /* Dashboard statistics */
+  .admin-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .admin-stats article {
+    min-width: 0;
+    padding: 14px 12px;
+  }
+
+  .admin-stats article span {
+    font-size: 10px;
+    line-height: 1.5;
+  }
+
+  .admin-stats strong {
+    font-size: 22px;
+    overflow-wrap: anywhere;
+  }
+
+  /* Product cards */
+  .admin-product-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    padding: 13px;
+  }
+
+  .admin-product-row img {
+    width: 58px;
+    height: 68px;
+    flex: 0 0 58px;
+  }
+
+  .admin-product-info {
+    flex: 1 1 calc(100% - 75px);
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .admin-product-info strong {
+    font-size: 13px;
+  }
+
+  .admin-product-info span {
+    font-size: 11px;
+    line-height: 1.5;
+  }
+
+  .admin-product-row > button {
+    flex: 1 1 calc(50% - 8px);
+    min-width: 0;
+    padding: 11px 7px;
+    font-size: 10px;
+  }
+
+  /* Order rows */
+  .admin-order-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    padding: 13px;
+  }
+
+  .admin-order-row > div {
+    flex: 1 1 45%;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .admin-order-row > strong {
+    font-size: 13px;
+  }
+
+  /* Order cards */
+  .admin-order-card {
+    padding: 15px;
+    overflow-wrap: anywhere;
+  }
+
+  .admin-order-card p {
+    font-size: 12px;
+    line-height: 1.6;
+  }
+
+  .admin-order-items {
+    padding: 10px;
+    overflow-wrap: anywhere;
+  }
+
+  /* Product forms */
+  .admin-product-form {
+    width: 100%;
+  }
+
+  .admin-product-form input,
+  .admin-product-form textarea,
+  .admin-order-filters input,
+  .admin-order-filters select {
+    min-width: 0;
+    font-size: 14px;
+  }
+
+  .admin-form-actions {
+    gap: 10px;
+  }
+
+  .admin-form-actions button {
+    flex: 1 1 100%;
+    min-height: 44px;
+  }
+
+  /* Sales overview */
+  .admin-sales-card {
+    min-width: 0;
+    overflow: hidden;
+  }
+
+  .admin-sales-chart {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 5px;
+  }
+
+  .admin-sales-day {
+    min-width: 0;
+  }
+
+  .admin-sales-day > strong,
+  .admin-sales-day > span {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    text-align: center;
+  }
+}
+
+@media (max-width: 400px) {
+  .admin-page {
+    padding: 18px 12px;
+  }
+
+  .admin-header h1 {
+    font-size: 22px;
+  }
+
+  .admin-header-right {
+    gap: 8px;
+  }
+
+  .admin-stats {
+    gap: 8px;
+  }
+
+  .admin-stats article {
+    padding: 12px 9px;
+  }
+
+  .admin-stats strong {
+    font-size: 19px;
+  }
+
+  .admin-product-row > button {
+    font-size: 9px;
+  }
+
+  .admin-sales-card .admin-section-heading > strong {
+    font-size: 14px;
+  }
+}

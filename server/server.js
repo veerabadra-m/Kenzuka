@@ -9,6 +9,7 @@ import connectDB from './config/db.js'
 import orderRoutes from './routes/orderRoutes.js'
 import authRoutes from './routes/authRoutes.js'
 import productRoutes from './routes/productRoutes.js'
+import woocommerceRoutes from './routes/woocommerceRoutes.js'
 
 dotenv.config()
 
@@ -23,6 +24,8 @@ app.use(cors({
     process.env.CLIENT_URL,
     'http://localhost:5173',
     'http://localhost:5174',
+    'http://192.168.0.100:5173',
+    'http://192.168.0.100:5174',
   ].filter(Boolean),
   credentials: true,
 }))
@@ -60,6 +63,7 @@ app.use('/api/auth', authLimiter)
 
 // API routes
 app.use('/api/products', productRoutes)
+app.use('/api/woocommerce', woocommerceRoutes)
 app.use('/api/auth', authRoutes)
 app.use('/api/orders', orderRoutes)
 
