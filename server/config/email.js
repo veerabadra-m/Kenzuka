@@ -48,7 +48,7 @@ const getOrderDetails = (order) => {
             ${escapeHtml(item.name)}
             <br />
             <span style="color:#999;font-size:12px">
-              Size: ${escapeHtml(item.size)} | Qty: ${item.quantity}
+              Qty: ${item.quantity}
             </span>
           </td>
           <td style="padding:12px;border-bottom:1px solid #333;text-align:right">

@@ -13,8 +13,8 @@ type ProductDetailPageProps = {
   product: StoreProduct | null
   loading: boolean
   error: string
-  onAddToCart: (product: StoreProduct, size: string) => void
-  onBuyNow: (product: StoreProduct, size: string) => void
+  onAddToCart: (product: StoreProduct) => void
+  onBuyNow: (product: StoreProduct) => void
 }
 
 export default function ProductDetailPage({
@@ -25,12 +25,10 @@ export default function ProductDetailPage({
   onBuyNow,
 }: ProductDetailPageProps) {
   const navigate = useNavigate()
-  const [selectedSize, setSelectedSize] = useState('')
   const [selectedImageIndex, setSelectedImageIndex] = useState(0)
   const [addedToBag, setAddedToBag] = useState(false)
 
   useEffect(() => {
-    setSelectedSize('')
     setSelectedImageIndex(0)
     setAddedToBag(false)
   }, [product?._id])
@@ -58,19 +56,17 @@ export default function ProductDetailPage({
     ? product.images
     : [product.image]
 
-  const hasSizes = Boolean(product.sizes?.length)
-  const canPurchase = product.stock > 0 && (!hasSizes || Boolean(selectedSize))
-  const purchaseSize = hasSizes ? selectedSize : ''
+  const canPurchase = product.stock > 0
 
   const handleAddToBag = () => {
     if (!canPurchase) return
-    onAddToCart(product, purchaseSize)
+    onAddToCart(product)
     setAddedToBag(true)
   }
 
   const handleBuyNow = () => {
     if (!canPurchase) return
-    onBuyNow(product, purchaseSize)
+    onBuyNow(product)
   }
 
   return (
@@ -146,30 +142,6 @@ export default function ProductDetailPage({
 
           <div className="detail-divider" />
 
-          {hasSizes && (
-            <>
-              <div className="detail-size-heading">
-                <span>SELECT YOUR SIZE</span>
-                {selectedSize && <span>SELECTED: {selectedSize}</span>}
-              </div>
-
-              <div className="detail-size-options">
-                {product.sizes.map((size) => (
-                  <button
-                    key={size}
-                    className={selectedSize === size ? 'selected' : ''}
-                    onClick={() => {
-                      setSelectedSize(size)
-                      setAddedToBag(false)
-                    }}
-                  >
-                    {size}
-                  </button>
-                ))}
-              </div>
-            </>
-          )}
-
           <button
             className="detail-add-button"
             disabled={!canPurchase}
@@ -179,9 +151,7 @@ export default function ProductDetailPage({
               ? 'OUT OF STOCK'
               : addedToBag
                 ? 'ADDED TO BAG'
-                : !hasSizes || selectedSize
-                  ? 'ADD TO BAG'
-                  : 'SELECT A SIZE'}
+                : 'ADD TO BAG'}
             <ShoppingBag size={18} />
           </button>
 
@@ -212,5 +182,3 @@ export default function ProductDetailPage({
     </main>
   )
 }
-
-

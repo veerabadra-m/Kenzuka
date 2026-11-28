@@ -22,28 +22,24 @@ export const createOrder = async (req, res) => {
   })
 }
 
-  // Combine duplicate products with the same size
+  // Combine duplicate cart entries by product.
 const combinedItems = new Map()
 
 for (const item of orderItems) {
-  const rawSize = item?.size == null ? '' : item.size
-
   if (
     !item ||
     !item.product ||
     !mongoose.Types.ObjectId.isValid(item.product) ||
     !Number.isSafeInteger(item.quantity) ||
-    item.quantity < 1 ||
-    typeof rawSize !== 'string'
+    item.quantity < 1
   ) {
     return res.status(400).json({
       success: false,
-      message: 'Invalid product, quantity, or size.',
+      message: 'Invalid product or quantity.',
     })
   }
 
-  const normalizedSize = rawSize.trim().toUpperCase()
-  const key = `${item.product}-${normalizedSize}`
+  const key = String(item.product)
 
   if (combinedItems.has(key)) {
     const combinedQuantity =
@@ -59,8 +55,8 @@ for (const item of orderItems) {
     combinedItems.get(key).quantity = combinedQuantity
   } else {
     combinedItems.set(key, {
-      ...item,
-      size: normalizedSize,
+      product: item.product,
+      quantity: item.quantity,
     })
   }
 }
@@ -115,39 +111,10 @@ const finalOrderItems = Array.from(combinedItems.values())
           error.statusCode = 404
           throw error
         }
-
-        const productSizes = Array.isArray(product.sizes) ? product.sizes : []
-
-        if (productSizes.length > 0 && !item.size) {
-          const error = new Error(`Please select a size for ${product.name}.`)
-          error.statusCode = 400
-          throw error
-        }
-
-        if (productSizes.length > 0 && !productSizes.includes(item.size)) {
-          const error = new Error(
-            `Size ${item.size} is unavailable for ${product.name}.`
-          )
-          error.statusCode = 400
-          throw error
-        }
-
-        if (productSizes.length === 0 && item.size) {
-          const error = new Error(
-            `${product.name} does not have size options.`
-          )
-          error.statusCode = 400
-          throw error
-        }
-
         const stockFilter = {
           _id: product._id,
           isActive: true,
           stock: { $gte: item.quantity },
-        }
-
-        if (productSizes.length > 0) {
-          stockFilter.sizes = item.size
         }
 
         const updatedProduct = await Product.findOneAndUpdate(

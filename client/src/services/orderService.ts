@@ -6,7 +6,7 @@ export interface CustomerOrderItem {
   image?: string
   price: number
   quantity: number
-  size: string
+  size?: string
   product?: {
     images?: string[]
   } | string | null
@@ -35,7 +35,7 @@ export interface CreateOrderInput {
   orderItems: {
     product: string
     quantity: number
-    size: string
+    size?: string
   }[]
   shippingAddress: {
     fullName: string
